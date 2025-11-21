@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AIX</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="chat-container">
+    <div id="messages"></div>
+    <div id="input-container">
+        <textarea id="prompt" placeholder="Tulis pesan..." rows="2"></textarea>
+        <button id="send-btn">Kirim</button>
+    </div>
+</div>
+
+<script>
+const messagesEl = document.getElementById("messages");
+const promptEl = document.getElementById("prompt");
+const sendBtn = document.getElementById("send-btn");
+
+// menyimpan riwayat pesan
+let chatHistory = [];
+
+sendBtn.addEventListener("click", sendMessage);
+promptEl.addEventListener("keypress", function(e){
+    if(e.key === "Enter" && !e.shiftKey){
+        e.preventDefault();
+        sendMessage();
+    }
+});
+
+async function sendMessage() {
+    const text = promptEl.value.trim();
+    if(!text) return;
+
+    // tampilkan pesan user
+    addMessage(text, "user");
+    chatHistory.push({ role: "user", content: text });
+    promptEl.value = "";
+    scrollToBottom();
+
+    try {
+        const res = await fetch("https://apichax.csrynaldifusototo.workers.dev/", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                messages: chatHistory,
+                model: "meta-llama/Llama-3.2-3B-Instruct:novita",
+                stream: false
+            })
+        });
+        const data = await res.json();
+        const reply = data.choices?.[0]?.message?.content || "No response";
+        addMessage(reply, "assistant");
+        chatHistory.push({ role: "assistant", content: reply });
+        scrollToBottom();
+    } catch(e) {
+        addMessage("Error: " + e.message, "assistant");
+        scrollToBottom();
+    }
+}
+
+function addMessage(text, role) {
+    const msgEl = document.createElement("div");
+    msgEl.className = `message ${role}`;
+    msgEl.textContent = text;
+    messagesEl.appendChild(msgEl);
+}
+
+function scrollToBottom() {
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+</script>
+</body>
+</html>
